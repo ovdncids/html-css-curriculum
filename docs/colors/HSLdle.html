@@ -35,6 +35,8 @@
   .row.empty .cell { background:transparent; border:1px dashed var(--far); color:transparent; }
   .row.empty .chip { background:transparent; border:1px dashed var(--far); }
   .chip { border-radius:8px; border:2px solid var(--far); }
+  .chip.clickable { cursor:pointer; }
+  .chip.clickable:hover { border-color:var(--text); }
   .cell { border-radius:8px; padding:10px 4px; text-align:center; font-size:18px; font-weight:600; background:var(--far); color:var(--text); }
   .cell small { display:block; font-size:11px; font-weight:400; opacity:.85; margin-top:2px; }
   .cell.ok { background:var(--ok); color:#fff; }
@@ -252,10 +254,12 @@ function render() {
       const d = compare(g);
       row.className = 'row';
       row.innerHTML =
-        `<div class="chip" style="background:${hslCss(g)}"></div>` +
+        `<div class="chip clickable" title="클릭하면 '내 입력'에 표시" style="background:${hslCss(g)}"></div>` +
         cellHtml(g.h, k.hU, d.h, k.close.h) +
         cellHtml(g.s, k.sU, d.s, k.close.s) +
         cellHtml(g.l, k.lU, d.l, k.close.l);
+      // 결과의 색 칸을 누르면 '내 입력'에 그 값과 색을 표시
+      row.querySelector('.chip').addEventListener('click', () => showGuess(g));
     } else {
       row.className = 'row empty';
       row.innerHTML = '<div class="chip"></div><div class="cell">-</div><div class="cell">-</div><div class="cell">-</div>';
