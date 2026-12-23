@@ -52,10 +52,10 @@
 # HSL (Hue: 색조, Saturation: 채도, Lightness: 명도)
 * [HSLdle 게임](https://ovdncids.github.io/html-css-curriculum/colors/HSLdle.html)
 * 색상: 빨강 = 0° 또는 360°
-* 채도: 선명도 (선명(기본) = 255, 중간 탁함 = 128, 탁함(회색) = 0)
+* 채도: 선명(기본) = 255, 중간 탁함 = 128, 탁함(회색) = 0
 * 명도: 0 = 검은색, 255 = 흰색, 기본 = 128
 
-| 색 | 이름 | HUE | XLSX, PPTX용 (0 ~ 255) |
+| 색 (대략) | 이름 | HUE | XLSX, PPTX용 (0 ~ 255) |
 |:---:|---|:---:|:---:|
 | ![](https://placehold.co/20x20/FF0000/FF0000.png) | 빨강 | 0° | 0 |
 | ![](https://placehold.co/20x20/FF8000/FF8000.png) | 주황 | 30° | 21 |
@@ -67,5 +67,26 @@
 | ![](https://placehold.co/20x20/FF00FF/FF00FF.png) | 자홍 | 300° | 213 |
 | ![](https://placehold.co/20x20/FF0000/FF0000.png) | 빨강 | 360° | 255 |
 
-* RGB > HSL > OKLCH > CSS(oklch())
+# OKLCH (Lightness: 명도, Chroma: 크로마, Hue: 색조)
+* [OKLCHdle 게임](https://ovdncids.github.io/html-css-curriculum/colors/OKLCHdle.html)
+* [설명](https://pickshade.com/ko/oklch)
+* [컬러 피커·색상 코드 변환기](https://pickshade.com/ko)
+* [HEX OKLCH 변환기](https://pickshade.com/ko/convert/hex-to-oklch)
+* [OKLCH HEX 변환기](https://pickshade.com/ko/convert/oklch-to-hex)
+* [Tailwind@4](https://pickshade.com/ko/tailwind)
+* 색조만 변경할 경우 동일한 명도와 크로마를 유지 가능
+* 크로마: 선명(기본) = 0.370, 중간 = 0.185, 탁함(회색) = 0
+* 색상: 분횽 = 0° 또는 360°
 
+| 색 (대략) | 이름 | OKLCH HUE |
+|:---:|---|:---:|
+| ![](https://placehold.co/20x20/FB5C99/FF0080.png) | 분홍 | 0° |
+| ![](https://placehold.co/20x20/FF0000/FF0000.png) | 빨강 | 29° |
+| ![](https://placehold.co/20x20/FF8000/FF8000.png) | 주황 | 53° |
+| ![](https://placehold.co/20x20/FFFF00/FFFF00.png) | 노랑 | 110° |
+| ![](https://placehold.co/20x20/00FF00/00FF00.png) | 초록 | 142° |
+| ![](https://placehold.co/20x20/00FFFF/00FFFF.png) | 청록 | 195° |
+| ![](https://placehold.co/20x20/0000FF/0000FF.png) | 파랑 | 264° |
+| ![](https://placehold.co/20x20/8000FF/8000FF.png) | 보라 | 294° |
+| ![](https://placehold.co/20x20/FF00FF/FF00FF.png) | 자홍 | 328° |
+| ![](https://placehold.co/20x20/FB5C99/FF0080.png) | 분홍 | 360° |
