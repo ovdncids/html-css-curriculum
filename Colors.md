@@ -73,7 +73,7 @@
 * [컬러 피커·색상 코드 변환기](https://pickshade.com/ko)
 * [HEX OKLCH 변환기](https://pickshade.com/ko/convert/hex-to-oklch)
 * [OKLCH HEX 변환기](https://pickshade.com/ko/convert/oklch-to-hex)
-* [Tailwind@4](https://pickshade.com/ko/tailwind)
+* [Tailwind@4](https://pickshade.com/ko/tailwind), [Tailwind@4](https://tailwindcss.com/docs/colors)
 * 색조만 변경할 경우 동일한 명도와 크로마를 유지 가능
 * 명도: 0 = 검은색, 100% = 흰색, 50% = 기본
 * 크로마: 선명(기본) = 0.370, 중간 = 0.185, 탁함(회색) = 0
