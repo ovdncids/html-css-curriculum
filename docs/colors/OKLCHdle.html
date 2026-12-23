@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OKLCHdle - OKLCH 값 맞히기</title>
+<style>
+  :root { --bg:#16181d; --panel:#21242c; --text:#e8eaf0; --muted:#8b91a1; --ok:#2e9d57; --near:#c9a227; --far:#3a3f4b; }
+  body.light { --bg:#f2f4f8; --panel:#ffffff; --text:#1d2230; --muted:#5f6675; --ok:#2e9d57; --near:#e0b52a; --far:#d5d9e2; color-scheme:light; }
+  body.light .msg { color:#c62828; }
+  body.light .msg.good { color:#1b7a3e; }
+  * { box-sizing: border-box; }
+  body { color-scheme:dark; margin:0; background:var(--bg); color:var(--text); font-family:"Segoe UI","Malgun Gothic",sans-serif; display:flex; justify-content:center; padding:24px 12px; }
+  main { width:100%; max-width:520px; }
+  h1 { margin:0 0 4px; font-size:26px; letter-spacing:1px; }
+  .sub { color:var(--muted); font-size:14px; margin-bottom:16px; line-height:1.6; }
+  .panel { background:var(--panel); border-radius:12px; padding:14px; margin-bottom:14px; }
+  .options { display:flex; flex-wrap:wrap; gap:10px 16px; font-size:14px; align-items:center; }
+  .options select, .options button { font:inherit; }
+  select { background:var(--bg); color:var(--text); border:1px solid var(--far); border-radius:6px; padding:4px 6px; }
+  button { background:#3b6fd8; color:#fff; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; }
+  button.sec { background:var(--far); color:var(--text); }
+  button:hover { filter:brightness(1.12); }
+  .swatches { display:flex; gap:12px; }
+  .sw { flex:1; height:120px; border-radius:10px; border:2px solid var(--far); display:flex; align-items:flex-end; padding:6px 8px; font-size:12px; color:#fff; text-shadow:0 0 4px #000, 0 0 2px #000; }
+  .inputs { display:flex; gap:10px; margin-top:14px; align-items:flex-end; }
+  .inputs label { flex:1; font-size:13px; color:var(--muted); }
+  .inputs label span { display:block; white-space:nowrap; }
+  .inputs input { width:100%; margin-top:4px; font-size:20px; padding:8px; text-align:center; background:var(--bg); color:var(--text); border:1px solid var(--far); border-radius:8px; }
+  .inputs input:focus { outline:2px solid #3b6fd8; }
+  .msg { min-height:22px; margin-top:10px; font-size:14px; color:#ff8a8a; }
+  .msg.good { color:#7ee2a0; }
+  .rows { display:flex; flex-direction:column; gap:8px; }
+  .row { display:grid; grid-template-columns:44px 1fr 1fr 1fr; gap:8px; align-items:stretch; }
+  .row.empty .cell { background:transparent; border:1px dashed var(--far); color:transparent; }
+  .row.empty .chip { background:transparent; border:1px dashed var(--far); }
+  .chip { border-radius:8px; border:2px solid var(--far); }
+  .chip.clickable { cursor:pointer; }
+  .chip.clickable:hover { border-color:var(--text); }
+  .cell { border-radius:8px; padding:10px 4px; text-align:center; font-size:18px; font-weight:600; background:var(--far); color:var(--text); }
+  .cell small { display:block; font-size:11px; font-weight:400; opacity:.85; margin-top:2px; }
+  .cell.ok { background:var(--ok); color:#fff; }
+  .cell.near { background:var(--near); color:#1a1a1a; }
+  .head { display:grid; grid-template-columns:44px 1fr 1fr 1fr; gap:8px; margin-bottom:6px; text-align:center; font-size:12px; color:var(--muted); }
+  .legend { font-size:12px; color:var(--muted); line-height:1.7; }
+  .legend b { padding:1px 6px; border-radius:4px; color:#fff; font-weight:600; }
+  .legend .g { background:var(--ok); } .legend .y { background:var(--near); color:#1a1a1a; } .legend .n { background:var(--far); color:var(--text); }
+  .result { text-align:center; line-height:1.8; }
+  .result .big { font-size:18px; font-weight:700; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>OKLCHdle</h1>
+  <div class="sub">정답 색을 보고 명도(L), 채도(C), 색상(H) 값을 입력해서 맞혀 보세요.<br>
+    CSS의 <code>oklch(L% C H)</code> 형식과 같은 값입니다. C는 소수(예: 0.15)로 입력합니다.</div>
+
+  <div class="panel options">
+    <label>모드
+      <select id="mode">
+        <option value="random">무제한 (랜덤)</option>
+        <option value="daily">오늘의 문제</option>
+      </select>
+    </label>
+    <label>난이도
+      <select id="diff">
+        <option value="10"></option>
+        <option value="5" selected></option>
+        <option value="0"></option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="showDiff"> 차이 값 표시</label>
+    <label><input type="checkbox" id="darkMode" checked> 다크 모드</label>
+    <button id="newBtn" class="sec">새 게임</button>
+  </div>
+
+  <div class="panel">
+    <div class="swatches">
+      <div class="sw" id="targetSw">정답 색</div>
+      <div class="sw" id="guessSw">내 입력</div>
+    </div>
+    <div class="inputs">
+      <label><span>L 명도 (0~100)</span><input id="inL" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="L"></label>
+      <label><span>C 채도 (0~0.4)</span><input id="inC" type="number" min="0" max="0.4" step="0.01" inputmode="decimal" placeholder="C"></label>
+      <label><span>H 색상 (0~360)</span><input id="inH" type="number" min="0" max="360" step="1" inputmode="numeric" placeholder="H"></label>
+      <button id="goBtn">확인</button>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="panel">
+    <div class="head"><div></div><div>L 명도</div><div>C 채도</div><div>H 색상</div></div>
+    <div class="rows" id="rows"></div>
+  </div>
+
+  <div class="panel result hidden" id="result"></div>
+
+  <div class="panel legend">
+    <div id="legendHint">
+      <b class="g">초록</b> 허용 오차 이내
+      <span id="legendNormal">(틀린 칸은 화살표와 색 없이 값만 표시됩니다)</span>
+      <span id="legendMore">&nbsp;
+        <b class="y">노랑</b> 가까움 (L ±20, C ±0.08, H ±30 이내) &nbsp;
+        <b class="n">회색</b> 멀음<br>
+        <b class="n">↑</b> 정답이 더 큼 &nbsp; <b class="n">↓</b> 정답이 더 작음<br>
+        색상(H)은 원형이라서 359°와 1°는 2° 차이입니다. 화살표는 가까운 쪽 방향을 가리킵니다.
+      </span>
+    </div>
+    <div style="margin-top:6px">
+      <b>OKLCH 참고</b>: C가 0이면 회색, 클수록 선명합니다. 색상 기준값은 HSL과 다릅니다.
+      (sRGB 기준 빨강 ≈ 29°, 노랑 ≈ 110°, 초록 ≈ 142°, 파랑 ≈ 264°)<br>
+      내 입력이 sRGB 색 범위를 벗어나면 화면에는 비슷한 색으로 표시되고 ⚠ 표시가 붙습니다.
+    </div>
+  </div>
+</main>
+
+<script>
+const MAX_TRIES = 5;
+
+// 난이도별 허용 오차 (L: %, C: 소수, H: 도)
+const TOL = {
+  10: { l: 10, c: 0.05, h: 15 },   // 쉬움
+  5:  { l: 6,  c: 0.03, h: 10 },   // 보통
+  0:  { l: 4,  c: 0.02, h: 6 }     // 어려움
+};
+const CLOSE = { l: 20, c: 0.08, h: 30 };   // '가까움' 기준
+const EPS = 1e-9;
+
+let target, guesses, over;
+
+const $ = id => document.getElementById(id);
+const tol = () => TOL[$('diff').value];
+
+// ----- 난이도별 힌트 규칙 -----
+// 어려움: 화살표, 배경색, 차이 값 힌트를 모두 숨김
+// 보통  : 맞은 칸만 초록으로 표시, 틀린 칸은 값만 표시
+// 쉬움  : 모든 힌트 표시
+const isHard = () => $('diff').value === '0';
+const isNormal = () => $('diff').value === '5';
+
+// ----- 난수, 색 변환 -----
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function dailySeed() {
+  const d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+
+// OKLCH -> 선형 sRGB (범위 제한 없음)
+function toLinearRgb(c) {
+  const L = c.l / 100, h = c.h * Math.PI / 180;
+  const a = c.c * Math.cos(h), b = c.c * Math.sin(h);
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+  const l = l_ ** 3, m = m_ ** 3, s = s_ ** 3;
+  return [
+     4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
+  ];
+}
+
+function inGamut(c) {
+  return toLinearRgb(c).every(v => v >= -0.0001 && v <= 1.0001);
+}
+
+function toHex(c) {
+  return '#' + toLinearRgb(c).map(v => {
+    v = Math.min(1, Math.max(0, v));
+    v = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+    return Math.round(v * 255).toString(16).padStart(2, '0');
+  }).join('').toUpperCase();
+}
+
+const oklchCss = c => `oklch(${c.l}% ${c.c} ${c.h})`;
+const fmtC = v => v.toFixed(2);
+const fmt = c => `L ${c.l}% / C ${fmtC(c.c)} / H ${c.h}°`;
+
+// 정답: sRGB 범위 안이고, 색상이 구별될 만큼 채도가 있는 색
+function makeTarget(rand) {
+  for (let i = 0; i < 300; i++) {
+    const t = {
+      l: 30 + Math.floor(rand() * 61),                          // 30~90
+      c: Math.round((0.05 + rand() * 0.20) * 100) / 100,        // 0.05~0.25
+      h: Math.floor(rand() * 360)
+    };
+    if (inGamut(t)) return t;
+  }
+  return { l: 70, c: 0.10, h: 200 };
+}
+
+// ----- 비교, 판정 -----
+// 정답과 비교: diff > 0 이면 정답이 더 큼 (H는 원형이므로 가까운 방향)
+function compare(g) {
+  return {
+    l: target.l - g.l,
+    c: Math.round((target.c - g.c) * 1000) / 1000,
+    h: ((target.h - g.h + 540) % 360) - 180
+  };
+}
+
+function level(diff, key) {
+  const a = Math.abs(diff);
+  if (a <= tol()[key] + EPS) return 'ok';
+  if (a <= CLOSE[key] + EPS) return 'near';
+  return '';
+}
+
+function arrow(diff, key) {
+  if (Math.abs(diff) <= tol()[key] + EPS) return '✓';
+  return diff > 0 ? '↑' : '↓';
+}
+
+function isWin(g) {
+  const d = compare(g), t = tol();
+  return Math.abs(d.l) <= t.l + EPS && Math.abs(d.c) <= t.c + EPS && Math.abs(d.h) <= t.h + EPS;
+}
+
+function fmtDiff(key, diff) {
+  const sign = diff > 0 ? '+' : '';
+  if (key === 'c') return sign + diff.toFixed(2);
+  return sign + diff + (key === 'l' ? '%' : '°');
+}
+
+// ----- 화면 -----
+function cellHtml(key, text, diff) {
+  if (isHard()) return `<div class="cell">${text}</div>`;
+  const lv = level(diff, key);
+  if (isNormal() && lv !== 'ok') return `<div class="cell">${text}</div>`;
+  let extra = '';
+  if ($('showDiff').checked && Math.abs(diff) > tol()[key] + EPS) {
+    extra = `<small>${fmtDiff(key, diff)}</small>`;
+  }
+  return `<div class="cell ${lv}">${text} ${arrow(diff, key)}${extra}</div>`;
+}
+
+function render() {
+  const rows = $('rows');
+  rows.innerHTML = '';
+  for (let i = 0; i < MAX_TRIES; i++) {
+    const g = guesses[i];
+    const row = document.createElement('div');
+    if (g) {
+      const d = compare(g);
+      row.className = 'row';
+      row.innerHTML =
+        `<div class="chip clickable" title="클릭하면 '내 입력'에 표시" style="background:${oklchCss(g)}"></div>` +
+        cellHtml('l', `${g.l}%`, d.l) +
+        cellHtml('c', fmtC(g.c), d.c) +
+        cellHtml('h', `${g.h}°`, d.h);
+      // 결과의 색 칸을 누르면 '내 입력'에 그 값과 색을 표시
+      row.querySelector('.chip').addEventListener('click', () => showGuess(g));
+    } else {
+      row.className = 'row empty';
+      row.innerHTML = '<div class="chip"></div><div class="cell">-</div><div class="cell">-</div><div class="cell">-</div>';
+    }
+    rows.appendChild(row);
+  }
+}
+
+function showGuess(g) {
+  const sw = $('guessSw');
+  sw.style.background = oklchCss(g);
+  sw.textContent = fmt(g) + (inGamut(g) ? '' : ' ⚠ sRGB 밖');
+}
+
+function updatePreview() {
+  const last = guesses[guesses.length - 1];
+  if (last) {
+    showGuess(last);
+  } else {
+    $('guessSw').style.background = '';
+    $('guessSw').textContent = '내 입력';
+  }
+}
+
+function updateLabels() {
+  const o = $('diff').options, f = k => `L±${TOL[k].l}, C±${TOL[k].c}, H±${TOL[k].h}`;
+  o[0].textContent = `쉬움 (${f(10)})`;
+  o[1].textContent = `보통 (${f(5)})`;
+  o[2].textContent = `어려움 (${f(0)})`;
+}
+
+// 난이도에 따라 범례와 '차이 값 표시' 체크박스 상태 갱신
+function updateHintUI() {
+  $('legendHint').classList.toggle('hidden', isHard());
+  $('legendMore').classList.toggle('hidden', isNormal());
+  $('legendNormal').classList.toggle('hidden', !isNormal());
+  $('showDiff').disabled = isHard() || isNormal();
+}
+
+function setMsg(text, good) {
+  const m = $('msg');
+  m.textContent = text;
+  m.className = 'msg' + (good ? ' good' : '');
+}
+
+function readInput() {
+  const raw = ['inL', 'inC', 'inH'].map(id => $(id).value.trim());
+  if (raw.some(v => v === '')) return { error: 'L, C, H 세 값을 모두 입력하세요.' };
+  const [l, c, h] = raw.map(Number);
+  if (![l, c, h].every(Number.isFinite)) return { error: '숫자만 입력할 수 있습니다.' };
+  if (!Number.isInteger(l) || !Number.isInteger(h)) return { error: 'L과 H는 정수만 입력할 수 있습니다.' };
+  if (Math.abs(c * 100 - Math.round(c * 100)) > 1e-9) return { error: 'C는 소수 둘째 자리까지 입력할 수 있습니다.' };
+  if (l < 0 || l > 100) return { error: 'L은 0~100 사이여야 합니다.' };
+  if (c < 0 || c > 0.4) return { error: 'C는 0~0.4 사이여야 합니다.' };
+  if (h < 0 || h > 360) return { error: 'H는 0~360 사이여야 합니다.' };
+  return { value: { l, c: Math.round(c * 100) / 100, h: h % 360 } };
+}
+
+function finish(won, tries = guesses.length) {
+  over = true;
+  $('targetSw').style.background = oklchCss(target);
+  $('targetSw').textContent = fmt(target);
+  const res = $('result');
+  res.classList.remove('hidden');
+  res.innerHTML =
+    `<div class="big">${won ? `🎉 ${tries}번 만에 맞혔습니다!` : '😢 실패했습니다'}</div>` +
+    `정답: ${fmt(target)}<br>` +
+    `CSS <code>${oklchCss(target)}</code> &nbsp; HEX ${toHex(target)}`;
+  setMsg('', false);
+}
+
+function submit() {
+  const r = readInput();
+  if (r.error) { setMsg(r.error, false); return; }
+  if (over) {
+    // 게임 종료 후: 기록에는 추가하지 않고 '내 입력' 색만 바꿔서 정답과 비교해 볼 수 있음
+    showGuess(r.value);
+    setMsg('게임이 끝나서 기록에는 추가되지 않고, 내 입력 색만 바뀝니다.', true);
+    return;
+  }
+  guesses.push(r.value);
+  render();
+  ['inL', 'inC', 'inH'].forEach(id => $(id).value = '');
+  updatePreview();
+  $('inL').focus();
+  if (isWin(r.value)) { finish(true); return; }
+  if (guesses.length >= MAX_TRIES) { finish(false); return; }
+  setMsg(`남은 기회: ${MAX_TRIES - guesses.length}번`, false);
+}
+
+// 난이도 변경: 새 게임이 아니라 현재 결과를 새 기준으로 다시 표시
+function changeDifficulty() {
+  updateHintUI();
+  render();
+  if (!over) {
+    const idx = guesses.findIndex(isWin);   // 새 기준으로 이미 맞힌 입력이 있으면 성공 처리
+    if (idx >= 0) finish(true, idx + 1);
+  }
+}
+
+function newGame() {
+  const rand = $('mode').value === 'daily' ? mulberry32(dailySeed()) : Math.random;
+  target = makeTarget(rand);
+  guesses = [];
+  over = false;
+  $('targetSw').style.background = oklchCss(target);
+  $('targetSw').textContent = '정답 색';
+  $('result').classList.add('hidden');
+  updateHintUI();
+  ['inL', 'inC', 'inH'].forEach(id => $(id).value = '');
+  updatePreview();
+  setMsg('', false);
+  render();
+  $('inL').focus();
+}
+
+// 이벤트
+$('goBtn').addEventListener('click', submit);
+$('newBtn').addEventListener('click', newGame);
+$('mode').addEventListener('change', newGame);
+$('diff').addEventListener('change', changeDifficulty);
+$('showDiff').addEventListener('change', render);
+// 체크하면 다크, 해제하면 라이트
+$('darkMode').addEventListener('change', () => {
+  document.body.classList.toggle('light', !$('darkMode').checked);
+});
+
+['inL', 'inC', 'inH'].forEach((id, i, arr) => {
+  $(id).addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (i < arr.length - 1 && $(arr[i + 1]).value === '') $(arr[i + 1]).focus();
+    else submit();
+  });
+});
+
+updateLabels();
+newGame();
+</script>
+</body>
+</html>
