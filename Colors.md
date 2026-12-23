@@ -49,11 +49,13 @@
 | ![](https://placehold.co/20x20/FF00FF/FF00FF.png) | 핑크(자홍, 마젠타) | `#FF00FF` |
 | ![](https://placehold.co/20x20/FF80FF/FF80FF.png) | 연핑 | `#FF80FF` |
 
-# HSL (Hue: 색상, Saturation: 채도, Lightness: 명도)
+# HSL (Hue: 색조, Saturation: 채도, Lightness: 명도)
+* [HSLdle 게임](https://ovdncids.github.io/html-css-curriculum/colors/HSLdle.html)
+* 색상: 빨강 = 0° 또는 360°
 * 채도: 선명도 (선명(기본) = 255, 중간 탁함 = 128, 탁함(회색) = 0)
 * 명도: 0 = 검은색, 255 = 흰색, 기본 = 128
 
-| 색 | 이름 | 색상 | 변환 HUE (0~255) |
+| 색 | 이름 | HUE | XLSX, PPTX용 (0 ~ 255) |
 |:---:|---|:---:|:---:|
 | ![](https://placehold.co/20x20/FF0000/FF0000.png) | 빨강 | 0° | 0 |
 | ![](https://placehold.co/20x20/FF8000/FF8000.png) | 주황 | 30° | 21 |
