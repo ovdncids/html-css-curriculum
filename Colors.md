@@ -49,4 +49,21 @@
 | ![](https://placehold.co/20x20/FF00FF/FF00FF.png) | 핑크(자홍, 마젠타) | `#FF00FF` |
 | ![](https://placehold.co/20x20/FF80FF/FF80FF.png) | 연핑 | `#FF80FF` |
 
+# HSL (Hue: 색상, Saturation: 채도, Lightness: 명도)
+* 채도: 선명도 (선명(기본) = 255, 중간 탁함 = 128, 탁함(회색) = 0)
+* 명도: 0 = 검은색, 255 = 흰색, 기본 = 128
+
+| 색 | 이름 | 색상 | 변환 HUE (0~255) |
+|:---:|---|:---:|:---:|
+| ![](https://placehold.co/20x20/FF0000/FF0000.png) | 빨강 | 0° | 0 |
+| ![](https://placehold.co/20x20/FF8000/FF8000.png) | 주황 | 30° | 21 |
+| ![](https://placehold.co/20x20/FFFF00/FFFF00.png) | 노랑 | 60° | 43 |
+| ![](https://placehold.co/20x20/00FF00/00FF00.png) | 초록 | 120° | 85 |
+| ![](https://placehold.co/20x20/00FFFF/00FFFF.png) | 청록 | 180° | 128 |
+| ![](https://placehold.co/20x20/0000FF/0000FF.png) | 파랑 | 240° | 170 |
+| ![](https://placehold.co/20x20/8000FF/8000FF.png) | 보라 | 270° | 191 |
+| ![](https://placehold.co/20x20/FF00FF/FF00FF.png) | 자홍 | 300° | 213 |
+| ![](https://placehold.co/20x20/FF0000/FF0000.png) | 빨강 | 360° | 255 |
+
 * RGB > HSL > OKLCH > CSS(oklch())
+
