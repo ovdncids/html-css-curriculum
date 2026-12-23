@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HSLdle - HSL 값 맞히기</title>
+<style>
+  :root { --bg:#16181d; --panel:#21242c; --text:#e8eaf0; --muted:#8b91a1; --ok:#2e9d57; --near:#c9a227; --far:#3a3f4b; }
+  body.light { --bg:#f2f4f8; --panel:#ffffff; --text:#1d2230; --muted:#5f6675; --ok:#2e9d57; --near:#e0b52a; --far:#d5d9e2; color-scheme:light; }
+  body.light .msg { color:#c62828; }
+  body.light .msg.good { color:#1b7a3e; }
+  * { box-sizing: border-box; }
+  body { color-scheme:dark; margin:0; background:var(--bg); color:var(--text); font-family:"Segoe UI","Malgun Gothic",sans-serif; display:flex; justify-content:center; padding:24px 12px; }
+  main { width:100%; max-width:520px; }
+  h1 { margin:0 0 4px; font-size:26px; letter-spacing:1px; }
+  .sub { color:var(--muted); font-size:14px; margin-bottom:16px; }
+  .panel { background:var(--panel); border-radius:12px; padding:14px; margin-bottom:14px; }
+  .options { display:flex; flex-wrap:wrap; gap:10px 16px; font-size:14px; align-items:center; }
+  .options select, .options button { font:inherit; }
+  select { background:var(--bg); color:var(--text); border:1px solid var(--far); border-radius:6px; padding:4px 6px; }
+  button { background:#3b6fd8; color:#fff; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; }
+  button.sec { background:var(--far); color:var(--text); }
+  button:hover { filter:brightness(1.12); }
+  .swatches { display:flex; gap:12px; }
+  .sw { flex:1; height:120px; border-radius:10px; border:2px solid var(--far); display:flex; align-items:flex-end; padding:6px 8px; font-size:12px; color:#fff; text-shadow:0 0 4px #000, 0 0 2px #000; }
+  .inputs { display:flex; gap:10px; margin-top:14px; align-items:flex-end; }
+  .inputs label { flex:1; font-size:13px; color:var(--muted); }
+  .inputs label span { display:block; white-space:nowrap; }
+  .inputs input { width:100%; margin-top:4px; font-size:20px; padding:8px; text-align:center; background:var(--bg); color:var(--text); border:1px solid var(--far); border-radius:8px; }
+  .inputs input:focus { outline:2px solid #3b6fd8; }
+  .msg { min-height:22px; margin-top:10px; font-size:14px; color:#ff8a8a; }
+  .msg.good { color:#7ee2a0; }
+  .rows { display:flex; flex-direction:column; gap:8px; }
+  .row { display:grid; grid-template-columns:44px 1fr 1fr 1fr; gap:8px; align-items:stretch; }
+  .row.empty .cell { background:transparent; border:1px dashed var(--far); color:transparent; }
+  .row.empty .chip { background:transparent; border:1px dashed var(--far); }
+  .chip { border-radius:8px; border:2px solid var(--far); }
+  .cell { border-radius:8px; padding:10px 4px; text-align:center; font-size:18px; font-weight:600; background:var(--far); color:var(--text); }
+  .cell small { display:block; font-size:11px; font-weight:400; opacity:.85; margin-top:2px; }
+  .cell.ok { background:var(--ok); color:#fff; }
+  .cell.near { background:var(--near); color:#1a1a1a; }
+  .head { display:grid; grid-template-columns:44px 1fr 1fr 1fr; gap:8px; margin-bottom:6px; text-align:center; font-size:12px; color:var(--muted); }
+  .legend { font-size:12px; color:var(--muted); line-height:1.7; }
+  .legend b { padding:1px 6px; border-radius:4px; color:#fff; font-weight:600; }
+  .legend .g { background:var(--ok); } .legend .y { background:var(--near); color:#1a1a1a; } .legend .n { background:var(--far); color:var(--text); }
+  .result { text-align:center; line-height:1.8; }
+  .result .big { font-size:18px; font-weight:700; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>HSLdle</h1>
+  <div class="sub">정답 색을 보고 색조(H), 채도(S), 밝기(L) 값을 입력해서 맞혀 보세요.</div>
+
+  <div class="panel options">
+    <label>입력 방식
+      <select id="scale">
+        <option value="office" selected>XLSX / PPTX (H·S·L 모두 0~255)</option>
+        <option value="std">표준 CSS (H 0~360, S·L 0~100)</option>
+      </select>
+    </label>
+    <label>모드
+      <select id="mode">
+        <option value="random">무제한 (랜덤)</option>
+        <option value="daily">오늘의 문제</option>
+      </select>
+    </label>
+    <label>난이도
+      <select id="diff">
+        <option value="10"></option>
+        <option value="5" selected></option>
+        <option value="0"></option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="showDiff"> 차이 값 표시</label>
+    <label><input type="checkbox" id="darkMode" checked> 다크 모드</label>
+    <button id="newBtn" class="sec">새 게임</button>
+  </div>
+
+  <div class="panel">
+    <div class="swatches">
+      <div class="sw" id="targetSw">정답 색</div>
+      <div class="sw" id="guessSw">내 입력</div>
+    </div>
+    <div class="inputs">
+      <label><span id="lblH"></span><input id="inH" type="number" min="0" inputmode="numeric" placeholder="H"></label>
+      <label><span id="lblS"></span><input id="inS" type="number" min="0" inputmode="numeric" placeholder="S"></label>
+      <label><span id="lblL"></span><input id="inL" type="number" min="0" inputmode="numeric" placeholder="L"></label>
+      <button id="goBtn">확인</button>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="panel">
+    <div class="head"><div></div><div id="hdH"></div><div id="hdS"></div><div id="hdL"></div></div>
+    <div class="rows" id="rows"></div>
+  </div>
+
+  <div class="panel result hidden" id="result"></div>
+
+  <div class="panel legend">
+    <div id="legendHint">
+      <b class="g">초록</b> 허용 오차 이내
+      <span id="legendNormal">(틀린 칸은 화살표와 색 없이 값만 표시됩니다)</span>
+      <span id="legendMore">&nbsp;
+        <b class="y">노랑</b> 가까움 (<span id="closeTxt"></span>) &nbsp;
+        <b class="n">회색</b> 멀음<br>
+        <b class="n">↑</b> 정답이 더 큼 &nbsp; <b class="n">↓</b> 정답이 더 작음<br>
+        색조(H)는 원형이라서 끝값과 0이 이어집니다. 화살표는 가까운 쪽 방향을 가리킵니다.
+      </span>
+    </div>
+    Office 값 → 표준 변환: H × 360 ÷ 255, S·L × 100 ÷ 255 (예: H 85 = 120°, L 128 ≈ 50%)
+  </div>
+</main>
+
+<script>
+const MAX_TRIES = 5;
+
+// 입력 방식별 설정
+//  office: Excel/PowerPoint 사용자 지정 색 창의 색조·채도·밝기 (모두 0~255)
+//  std   : 일반적인 HSL (CSS)
+const SCALES = {
+  office: {
+    hP: 255, hMax: 255, sMax: 255, lMax: 255,
+    hU: '', sU: '', lU: '',
+    tol: { 10: 15, 5: 8, 0: 6 },
+    close: { h: 21, s: 38, l: 38 },
+    labels: { h: 'H 색조 (0~255)', s: 'S 채도 (0~255)', l: 'L 밝기 (0~255)' },
+    heads:  { h: 'H 색조', s: 'S 채도', l: 'L 밝기' },
+    name: 'Office (XLSX/PPTX)'
+  },
+  std: {
+    hP: 360, hMax: 360, sMax: 100, lMax: 100,
+    hU: '°', sU: '%', lU: '%',
+    tol: { 10: 10, 5: 5, 0: 3 },
+    close: { h: 30, s: 15, l: 15 },
+    labels: { h: 'H 색상 (0~360)', s: 'S 채도 (0~100)', l: 'L 명도 (0~100)' },
+    heads:  { h: 'H 색상', s: 'S 채도', l: 'L 명도' },
+    name: '표준 (CSS)'
+  }
+};
+
+let target, guesses, over;
+
+const $ = id => document.getElementById(id);
+const cfg = () => SCALES[$('scale').value];
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function dailySeed() {
+  const d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+
+// 정답은 현재 입력 방식의 단위로 생성
+function makeTarget(rand) {
+  const k = cfg();
+  return {
+    h: Math.floor(rand() * k.hP),                          // 0 ~ 주기-1
+    s: Math.round(k.sMax * (0.20 + 0.80 * rand())),        // 20~100%: 너무 탁하지 않게
+    l: Math.round(k.lMax * (0.15 + 0.70 * rand()))         // 15~85%: 너무 어둡거나 밝지 않게
+  };
+}
+
+// 현재 입력 방식 단위 -> 표준 HSL (소수 포함)
+function toStd(c, k = cfg()) {
+  return { h: c.h * 360 / k.hP, s: c.s * 100 / k.sMax, l: c.l * 100 / k.lMax };
+}
+
+function hslCss(c) {
+  const d = toStd(c);
+  return `hsl(${d.h}, ${d.s}%, ${d.l}%)`;
+}
+
+function toHex(c, k = cfg()) {
+  const d = toStd(c, k);
+  const s = d.s / 100, l = d.l / 100;
+  const q = n => (n + d.h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => l - a * Math.max(-1, Math.min(q(n) - 3, Math.min(9 - q(n), 1)));
+  return '#' + [f(0), f(8), f(4)]
+    .map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+// 한 방식의 값을 다른 방식의 값으로 (반올림)
+function convert(c, from, to) {
+  return {
+    h: Math.round(c.h / from.hP * to.hP) % to.hP,
+    s: Math.round(c.s / from.sMax * to.sMax),
+    l: Math.round(c.l / from.lMax * to.lMax)
+  };
+}
+
+function fmt(c, k = cfg()) {
+  return `H ${c.h}${k.hU} / S ${c.s}${k.sU} / L ${c.l}${k.lU}`;
+}
+
+function tol() { return cfg().tol[$('diff').value]; }
+
+// 정답과 비교: diff > 0 이면 정답이 더 큼 (H는 원형이므로 가까운 방향)
+function compare(g) {
+  const P = cfg().hP;
+  const dh = ((target.h - g.h + 1.5 * P) % P) - P / 2;
+  return { h: dh, s: target.s - g.s, l: target.l - g.l };
+}
+
+function level(diff, close) {
+  const a = Math.abs(diff);
+  if (a <= tol()) return 'ok';
+  if (a <= close) return 'near';
+  return '';
+}
+
+function arrow(diff) {
+  if (Math.abs(diff) <= tol()) return '✓';
+  return diff > 0 ? '↑' : '↓';
+}
+
+// 어려움: 화살표, 배경색, 차이 값 힌트를 모두 숨김 (오차 값과는 별개)
+// 보통  : 맞은 칸만 초록으로 표시하고, 틀린 칸은 화살표, 배경색, 차이 값 없이 값만 표시
+// 쉬움  : 모든 힌트 표시
+const isHard = () => $('diff').value === '0';
+const isNormal = () => $('diff').value === '5';
+
+function cellHtml(value, unit, diff, close) {
+  if (isHard()) return `<div class="cell">${value}${unit}</div>`;
+  const lv = level(diff, close);
+  if (isNormal() && lv !== 'ok') return `<div class="cell">${value}${unit}</div>`;
+  let extra = '';
+  if ($('showDiff').checked && Math.abs(diff) > tol()) {
+    extra = `<small>${diff > 0 ? '+' : ''}${diff}${unit}</small>`;
+  }
+  return `<div class="cell ${lv}">${value}${unit} ${arrow(diff)}${extra}</div>`;
+}
+
+function render() {
+  const k = cfg();
+  const rows = $('rows');
+  rows.innerHTML = '';
+  for (let i = 0; i < MAX_TRIES; i++) {
+    const g = guesses[i];
+    const row = document.createElement('div');
+    if (g) {
+      const d = compare(g);
+      row.className = 'row';
+      row.innerHTML =
+        `<div class="chip" style="background:${hslCss(g)}"></div>` +
+        cellHtml(g.h, k.hU, d.h, k.close.h) +
+        cellHtml(g.s, k.sU, d.s, k.close.s) +
+        cellHtml(g.l, k.lU, d.l, k.close.l);
+    } else {
+      row.className = 'row empty';
+      row.innerHTML = '<div class="chip"></div><div class="cell">-</div><div class="cell">-</div><div class="cell">-</div>';
+    }
+    rows.appendChild(row);
+  }
+}
+
+// 입력 방식에 맞게 라벨, 범위, 난이도 문구, 범례를 갱신
+function updateLabels() {
+  const k = cfg();
+  $('lblH').textContent = k.labels.h;
+  $('lblS').textContent = k.labels.s;
+  $('lblL').textContent = k.labels.l;
+  $('hdH').textContent = k.heads.h;
+  $('hdS').textContent = k.heads.s;
+  $('hdL').textContent = k.heads.l;
+  $('inH').max = k.hMax;
+  $('inS').max = k.sMax;
+  $('inL').max = k.lMax;
+  const opts = $('diff').options;
+  opts[0].textContent = `쉬움 (±${k.tol[10]})`;
+  opts[1].textContent = `보통 (±${k.tol[5]})`;
+  opts[2].textContent = `어려움 (±${k.tol[0]})`;
+  $('closeTxt').textContent = `H ±${k.close.h}, S·L ±${k.close.s} 이내`;
+}
+
+function setMsg(text, good) {
+  const m = $('msg');
+  m.textContent = text;
+  m.className = 'msg' + (good ? ' good' : '');
+}
+
+function readInput() {
+  const k = cfg();
+  const raw = ['inH', 'inS', 'inL'].map(id => $(id).value.trim());
+  if (raw.some(v => v === '')) return { error: 'H, S, L 세 값을 모두 입력하세요.' };
+  const [h, s, l] = raw.map(Number);
+  if (![h, s, l].every(Number.isInteger)) return { error: '정수만 입력할 수 있습니다.' };
+  if (h < 0 || h > k.hMax) return { error: `H는 0~${k.hMax} 사이여야 합니다.` };
+  if (s < 0 || s > k.sMax) return { error: `S는 0~${k.sMax} 사이여야 합니다.` };
+  if (l < 0 || l > k.lMax) return { error: `L은 0~${k.lMax} 사이여야 합니다.` };
+  return { value: { h: h % k.hP, s, l } };
+}
+
+// 확인을 눌러 제출한 마지막 입력값의 색을 표시
+function showGuess(g) {
+  const sw = $('guessSw');
+  sw.style.background = hslCss(g);
+  sw.textContent = fmt(g);
+}
+
+function updatePreview() {
+  const sw = $('guessSw');
+  const last = guesses[guesses.length - 1];
+  if (last) {
+    showGuess(last);
+  } else {
+    sw.style.background = '';
+    sw.textContent = '내 입력';
+  }
+}
+
+function isWin(g) {
+  const d = compare(g);
+  return Math.abs(d.h) <= tol() && Math.abs(d.s) <= tol() && Math.abs(d.l) <= tol();
+}
+
+function finish(won, tries = guesses.length) {
+  over = true;
+  const k = cfg();
+  $('targetSw').style.background = hslCss(target);
+  $('targetSw').textContent = fmt(target);
+  const office = SCALES.office, std = SCALES.std;
+  const other = k === office ? std : office;
+  const res = $('result');
+  res.classList.remove('hidden');
+  res.innerHTML =
+    `<div class="big">${won ? `🎉 ${tries}번 만에 맞혔습니다!` : '😢 실패했습니다'}</div>` +
+    `정답 (${k.name}): ${fmt(target, k)}<br>` +
+    `${other.name} 환산: ${fmt(convert(target, k, other), other)}<br>` +
+    `HEX ${toHex(target)}`;
+  setMsg('', false);
+}
+
+function submit() {
+  const r = readInput();
+  if (r.error) { setMsg(r.error, false); return; }
+  if (over) {
+    // 게임 종료 후: 기록에는 추가하지 않고 '내 입력' 색만 바꿔서 정답과 비교해 볼 수 있음
+    showGuess(r.value);
+    setMsg('게임이 끝나서 기록에는 추가되지 않고, 내 입력 색만 바뀝니다.', true);
+    return;
+  }
+  guesses.push(r.value);
+  render();
+  ['inH', 'inS', 'inL'].forEach(id => $(id).value = '');
+  updatePreview();
+  $('inH').focus();
+  if (isWin(r.value)) { finish(true); return; }
+  if (guesses.length >= MAX_TRIES) { finish(false); return; }
+  setMsg(`남은 기회: ${MAX_TRIES - guesses.length}번`, false);
+}
+
+// 난이도에 따라 범례와 '차이 값 표시' 체크박스 상태 갱신
+function updateHintUI() {
+  $('legendHint').classList.toggle('hidden', isHard());
+  $('legendMore').classList.toggle('hidden', isNormal());
+  $('legendNormal').classList.toggle('hidden', !isNormal());
+  $('showDiff').disabled = isHard() || isNormal();
+}
+
+// 난이도 변경: 새 게임이 아니라 현재 결과를 새 기준으로 다시 표시
+function changeDifficulty() {
+  updateHintUI();
+  render();
+  if (!over) {
+    const idx = guesses.findIndex(isWin);   // 새 기준으로 이미 맞힌 입력이 있으면 성공 처리
+    if (idx >= 0) finish(true, idx + 1);
+  }
+}
+
+function newGame() {
+  const rand = $('mode').value === 'daily' ? mulberry32(dailySeed()) : Math.random;
+  target = makeTarget(rand);
+  guesses = [];
+  over = false;
+  $('targetSw').style.background = hslCss(target);
+  $('targetSw').textContent = '정답 색';
+  $('result').classList.add('hidden');
+  updateHintUI();
+  ['inH', 'inS', 'inL'].forEach(id => $(id).value = '');
+  updatePreview();
+  setMsg('', false);
+  render();
+  $('inH').focus();
+}
+
+// 이벤트
+$('goBtn').addEventListener('click', submit);
+$('newBtn').addEventListener('click', newGame);
+$('mode').addEventListener('change', newGame);
+$('diff').addEventListener('change', changeDifficulty);
+$('scale').addEventListener('change', () => { updateLabels(); newGame(); });
+$('showDiff').addEventListener('change', render);
+// 체크하면 다크, 해제하면 라이트
+$('darkMode').addEventListener('change', () => {
+  document.body.classList.toggle('light', !$('darkMode').checked);
+});
+
+['inH', 'inS', 'inL'].forEach((id, i, arr) => {
+  const el = $(id);
+  el.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (i < arr.length - 1 && $(arr[i + 1]).value === '') $(arr[i + 1]).focus();
+    else submit();
+  });
+});
+
+updateLabels();
+newGame();
+</script>
+</body>
+</html>
