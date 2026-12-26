@@ -120,7 +120,12 @@
           let column = columnIds.includes(item.column) ? item.column : (item.done ? "done" : "todo");
           if (item.done === true && column !== "done") column = "done";
           if (item.done === false && column === "done") column = "todo";
-          return { id: String(item.id), text: item.text, column, done: column === "done" };
+          const children = Array.isArray(item.children)
+            ? item.children
+                .filter((child) => child && typeof child.text === "string" && child.id != null)
+                .map((child) => ({ id: String(child.id), text: child.text, done: child.done === true }))
+            : [];
+          return { id: String(item.id), text: item.text, column, done: column === "done", children };
         },
         save() {
           localStorage.setItem(key, JSON.stringify(this.items));
@@ -140,6 +145,11 @@
         place(item, column) {
           item.column = column;
           item.done = column === "done";
+          if (Array.isArray(item.children)) {
+            item.children.forEach((child) => {
+              child.done = item.done;
+            });
+          }
           this.save();
         },
         move(item, direction) {
