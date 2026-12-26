@@ -41,19 +41,42 @@
       <a href="kanban.html" class="btn" data-variant="outline" data-size="sm">칸반</a>
     </header>
 
-    <form @submit.prevent="add">
+    <form class="grid gap-2" @submit.prevent="add">
+      <div class="grid gap-2 sm:grid-cols-2">
+        <select class="input" x-model="level" aria-label="추가 단계">
+          <option value="1">1단계 추가</option>
+          <option value="2">2단계 추가</option>
+        </select>
+        <select class="input" x-model="parentId" aria-label="상위 1단계" x-show="level === '2'" x-cloak>
+          <option value="">1단계를 선택하세요</option>
+          <template x-for="item in items" :key="item.id">
+            <option :value="item.id" x-text="item.text"></option>
+          </template>
+        </select>
+      </div>
       <div role="group" class="button-group w-full" aria-label="할 일 추가">
         <input class="input" x-model="text" type="text" placeholder="할 일" aria-label="할 일" autofocus>
         <button class="btn" type="submit">추가</button>
       </div>
     </form>
 
-    <ul class="grid gap-2">
+    <ul class="grid gap-3">
       <template x-for="item in visible" :key="item.id">
-        <li class="flex items-center gap-3 rounded-lg border bg-card px-3 py-2">
-          <input class="input" type="checkbox" x-model="item.done" @change="save()" :id="'todo-' + item.id" :aria-label="item.text">
-          <label class="min-w-0 flex-1 text-sm" :for="'todo-' + item.id" :class="item.done && 'text-muted-foreground line-through'" x-text="item.text"></label>
-          <button class="btn" data-variant="ghost" data-size="sm" type="button" @click="remove(item.id)">삭제</button>
+        <li class="grid gap-2 rounded-lg border bg-card px-3 py-2">
+          <div class="flex items-center gap-3">
+            <input class="input" type="checkbox" x-model="item.done" @change="toggleParent(item)" :id="'todo-' + item.id" :aria-label="item.text">
+            <label class="min-w-0 flex-1 text-sm" :for="'todo-' + item.id" :class="item.done && 'text-muted-foreground line-through'" x-text="item.text"></label>
+            <button class="btn" data-variant="ghost" data-size="sm" type="button" @click="remove(item.id)">삭제</button>
+          </div>
+          <ul class="ml-7 grid gap-1.5 border-l pl-3" x-show="item.children.length > 0" x-cloak>
+            <template x-for="child in item.children" :key="child.id">
+              <li class="flex items-center gap-3 rounded-md px-2 py-1.5">
+                <input class="input" type="checkbox" x-model="child.done" @change="toggleChild(item)" :id="'todo-' + child.id" :aria-label="child.text">
+                <label class="min-w-0 flex-1 text-sm" :for="'todo-' + child.id" :class="child.done && 'text-muted-foreground line-through'" x-text="child.text"></label>
+                <button class="btn" data-variant="ghost" data-size="sm" type="button" @click="removeChild(item, child.id)">삭제</button>
+              </li>
+            </template>
+          </ul>
         </li>
       </template>
     </ul>
@@ -76,6 +99,8 @@
       return {
         items: [],
         text: "",
+        level: "1",
+        parentId: "",
         filter: "all",
         get visible() {
           if (this.filter === "active") return this.items.filter((item) => !item.done);
@@ -88,10 +113,26 @@
         load() {
           try {
             const saved = JSON.parse(localStorage.getItem(key));
-            this.items = Array.isArray(saved) ? saved : [];
+            this.items = Array.isArray(saved) ? saved.map((item) => this.normalize(item)).filter(Boolean) : [];
           } catch {
             this.items = [];
           }
+        },
+        normalize(item) {
+          if (!item || typeof item.text !== "string" || item.id == null) return null;
+          const children = Array.isArray(item.children)
+            ? item.children
+                .filter((child) => child && typeof child.text === "string" && child.id != null)
+                .map((child) => ({ id: String(child.id), text: child.text, done: child.done === true }))
+            : [];
+          const done = children.length > 0 ? children.every((child) => child.done) : item.done === true;
+          return {
+            id: String(item.id),
+            text: item.text,
+            done,
+            column: item.column === "doing" || item.column === "done" ? item.column : "todo",
+            children,
+          };
         },
         save() {
           localStorage.setItem(key, JSON.stringify(this.items));
@@ -99,12 +140,44 @@
         add() {
           const text = this.text.trim();
           if (!text) return;
-          this.items.push({ id: crypto.randomUUID(), text, done: false });
+          if (this.level === "2") {
+            const parent = this.items.find((item) => item.id === this.parentId);
+            if (!parent) return;
+            parent.children.push({ id: crypto.randomUUID(), text, done: false });
+            parent.done = false;
+            parent.column = "todo";
+          } else {
+            this.items.push({
+              id: crypto.randomUUID(),
+              text,
+              done: false,
+              column: "todo",
+              children: [],
+            });
+          }
           this.text = "";
+          this.save();
+        },
+        toggleParent(item) {
+          item.children.forEach((child) => {
+            child.done = item.done;
+          });
+          item.column = item.done ? "done" : "todo";
+          this.save();
+        },
+        toggleChild(item) {
+          item.done = item.children.length > 0 && item.children.every((child) => child.done);
+          item.column = item.done ? "done" : "todo";
           this.save();
         },
         remove(id) {
           this.items = this.items.filter((item) => item.id !== id);
+          this.save();
+        },
+        removeChild(item, childId) {
+          item.children = item.children.filter((child) => child.id !== childId);
+          item.done = item.children.length > 0 && item.children.every((child) => child.done);
+          item.column = item.done ? "done" : "todo";
           this.save();
         },
         clearDone() {
